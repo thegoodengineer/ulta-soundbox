@@ -6,6 +6,8 @@
 
 Built for the Sarvam Year-End Hackathon, **Save More Money** track.
 
+**[Try it](https://ulta-soundbox.blackdrop-web.workers.dev)** · **[Watch the demo](https://ulta-soundbox.blackdrop-web.workers.dev/demo.html)**
+
 ![The soundbox](public/og.png)
 
 ## Why
@@ -26,11 +28,11 @@ UPI took the pain out of paying, and the pain was useful. Cash you could feel le
 | Product | Job | Code |
 | --- | --- | --- |
 | **Sarvam 105B** | Reads the amount and shop out of a bank message, turns speech into one of eight actions with tool calling | [`src/brain.js`](src/brain.js) |
-| **Sarvam 105B Conversations** | Writes the one line the box says | [`src/brain.js`](src/brain.js) |
+| **Sarvam 105B Conversations** | Writes the one line the box says, fresh in the language of each box in the house | [`src/brain.js`](src/brain.js) |
 | **Sarvam Prism** | Checks that money really moved (not a bill reminder, advert or failed payment), picks the category, and gives the probability that a spend was a need. That sets the volume | [`src/brain.js`](src/brain.js), [`src/money.js`](src/money.js) |
 | **Saaras v4** | Hears code-mixed speech in any Indian language; checks the voice permission | [`src/sarvam.js`](src/sarvam.js) |
 | **Bulbul v4 Flash** | Speaks, with a voice for each language and character | [`src/lang.js`](src/lang.js) |
-| **Sarvam Translate** | Carries the joke into the language of every other box in the house | [`src/box.js`](src/box.js) |
+| **Sarvam Translate** | Backup for the other boxes in the house, when 105B has not written a line in their language | [`src/box.js`](src/box.js) |
 | **Document AI** | Reads the shop, total and items off a bill | [`src/sarvam.js`](src/sarvam.js) |
 | **Token Factory** (Gemma 4) | Reads the price off a cart screenshot or price tag | [`src/sarvam.js`](src/sarvam.js) |
 | **Instant Voice Cloning** | The family voice | [`src/box.js`](src/box.js) |
@@ -43,7 +45,7 @@ flowchart LR
   C[Cart photo] --> T[Token Factory] --> P
   G --> L[Sarvam 105B<br>+ Prism check] --> K[(Khata)]
   K --> P[Prism: need? regret?] --> W[105B writes one line]
-  W --> N[Number check] --> M[Sarvam Translate, for other boxes] --> U[Bulbul v4] --> X((Box))
+  W --> N[Number check, in every box's language] --> U[Bulbul v4] --> X((Box))
   P -. sets the volume .-> X
 ```
 

@@ -248,27 +248,29 @@ export class Box extends DurableObject {
       ? await this.#timed('Prism', judge(this.ai, facts), (r) => `${Math.round(r.need * 100)}% need · regret ${r.regretLabel || r.regret}`)
       : { need: null, regret: 0, regretLabel: '' };
     const vol = volume(j.need, over, e.direction);
-    const line = await this.#timed('Sarvam 105B', quip(this.ai, { facts: spendFacts(e, this.cfg, t, h, vol.level === 0), cfg: this.cfg, mood: moodFor(e, j, vol, over), allowed: [e.amount] }), (r) => r || 'kept to the facts');
+    const write = this.#writer({ facts: spendFacts(e, this.cfg, t, h, vol.level === 0), mood: moodFor(e, j, vol, over), allowed: [e.amount] });
+    const line = await write();
     this.sql.exec('UPDATE entries SET line=?, need=?, regret=?, level=? WHERE id=?', line, j.need, j.regretLabel, vol.level, id);
     this.#broadcastState();
-    await this.#shout({ direction: e.direction, amount: e.amount, merchant: e.merchant, text: line, rang: true, ...vol });
+    await this.#shout({ direction: e.direction, amount: e.amount, merchant: e.merchant, text: line, write, rang: true, ...vol });
     return { id };
   }
 
   async #check(item, price, extra = {}) {
     const t = totals(this.#entries(), Date.now());
     const a = affordability(price, this.cfg, t);
-    const facts = [
+    const about = [
       `They are about to buy: ${item || 'something'} for ${inr(price)}. They have NOT bought it yet.`,
       a.fitsToday ? 'It fits in what is left of today\'s limit.' : 'It does not fit in what is left of today\'s limit.',
       !a.fitsToday && a.daysOfLimit > 1 ? `It equals ${a.daysOfLimit} full days of their daily limit.` : '',
-      this.cfg.goal && a.goalPercent ? `It equals ${a.goalPercent} percent of their goal: ${this.cfg.goal}.` : '',
     ].filter(Boolean).join(' ');
-    const j = await this.#timed('Prism', judge(this.ai, facts), (r) => `${Math.round(r.need * 100)}% need · regret ${r.regretLabel || r.regret}`);
-    const mood = j.need > 0.65 ? 'Reassuring: this is needed, they may buy it.' : a.fitsToday ? 'Tempted to allow it, but ask them to sleep on it.' : 'Stop them, now, before they pay. Mention what it costs them in days or goal if given; those numbers are allowed.';
-    const line = await this.#timed('Sarvam 105B', quip(this.ai, { facts, cfg: this.cfg, mood, allowed: [price, a.daysOfLimit, a.goalPercent] }), (r) => r || 'kept to the facts');
+    const j = await this.#timed('Prism', judge(this.ai, about), (r) => `${Math.round(r.need * 100)}% need · regret ${r.regretLabel || r.regret}`);
+    const facts = this.cfg.goal && j.need <= 0.65 ? `${about} That money could go towards their goal instead: ${this.cfg.goal}.` : about;
+    const mood = j.need > 0.65 ? 'Reassuring: this is needed, they may buy it.' : a.fitsToday ? 'Tempted to allow it, but ask them to sleep on it.' : 'Stop them, now, before they pay. Say how many days of their limit it eats, if given; that number is allowed. Never make the price sound small.';
+    const write = this.#writer({ facts, mood, allowed: [price, a.daysOfLimit] });
+    const line = await write();
     const level = j.need > 0.65 ? 0 : a.fitsToday ? 1 : 2;
-    await this.#shout({ direction: 'ask', amount: price, merchant: item, text: line || inr(price), level, gain: [0.5, 0.8, 1.2][level] });
+    await this.#shout({ direction: 'ask', amount: price, merchant: item, text: line || inr(price), write, level, gain: [0.5, 0.8, 1.2][level] });
     return { ask: { item, price, need: j.need, regret: j.regretLabel, ...a, line, ...extra } };
   }
 
@@ -301,8 +303,9 @@ export class Box extends DurableObject {
   async #summary() {
     const t = totals(this.#entries(), Date.now());
     const facts = `Today they spent ${inr(t.today)} against a limit of ${inr(this.cfg.limit)}. In seven days, ${inr(t.week)}. Money they resisted spending so far: ${inr(t.kept)}.${this.cfg.goal ? ` Goal: ${this.cfg.goal}.` : ''}`;
-    const line = await this.#timed('Sarvam 105B', quip(this.ai, { facts, cfg: this.cfg, mood: t.today > this.cfg.limit ? 'Disappointed.' : 'Pleased.', allowed: [] }), (r) => r || 'kept to the facts');
-    await this.#shout({ direction: 'out', amount: t.today, merchant: '', text: line, level: 1, gain: 0.8 });
+    const write = this.#writer({ facts, mood: t.today > this.cfg.limit ? 'Disappointed.' : 'Pleased.', allowed: [] });
+    const line = await write();
+    await this.#shout({ direction: 'out', amount: t.today, merchant: '', text: line, write, level: 1, gain: 0.8 });
     return {};
   }
 
@@ -326,6 +329,11 @@ export class Box extends DurableObject {
 
   async #hello() { await this.#shout({ hello: true, level: 1, gain: 0.8 }); }
 
+  /** The same facts and mood, written fresh in whichever language is asked for. */
+  #writer({ facts, mood, allowed }) {
+    return (lang = this.cfg.lang) => this.#timed('Sarvam 105B', quip(this.ai, { facts, cfg: { ...this.cfg, lang }, mood, allowed }), (r) => r || 'kept to the facts');
+  }
+
   /** Work out the words for each language in the room, make the audio, and send each box its own. */
   async #shout(s) {
     const { lang, persona, voiceId } = this.cfg;
@@ -333,7 +341,9 @@ export class Box extends DurableObject {
     const made = await Promise.all([lang, ...others].map(async (l) => {
       let line = s.text || '';
       if (line && l !== lang) {
-        line = await this.#timed('Sarvam Translate', this.ai.translate(line, lang, l), (r) => `${LANGS[l].name}: ${r}`).catch(() => '');
+        // 105B writes straight into the other language. A translated joke can change its meaning, so that is only the backup.
+        line = (s.write && (await s.write(l)))
+          || (await this.#timed('Sarvam Translate', this.ai.translate(line, lang, l), (r) => `${LANGS[l].name}: ${r}`).catch(() => ''));
       }
       const fixed = s.hello ? LANGS[l].hello : ['out', 'in', 'kept'].includes(s.direction) ? fixedLine(l, s.direction, s.amount, s.merchant) : '';
       const text = `${fixed} ${line}`.trim();
@@ -350,7 +360,7 @@ export class Box extends DurableObject {
       return [l, { text, ...sound }];
     }));
     const by = Object.fromEntries(made.filter(Boolean));
-    const { text, ...rest } = s;
+    const { text, write, ...rest } = s;
     this.#send((at) => {
       const mine = by[at.lang] || by[lang];
       return mine && { t: 'shout', ...rest, ...mine };
