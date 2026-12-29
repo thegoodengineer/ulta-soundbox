@@ -36,11 +36,12 @@ function chime(kind, gain) {
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Announcements queue up; two payments never talk over each other. */
-export function announce({ audio, direction, gain = 1, text = '' }, { onStart, onLevel, onEnd }) {
+export function announce({ audio, direction, gain = 1, text = '', rang = false, ding = false }, { onStart, onLevel, onEnd }) {
   chain = chain.then(async () => {
     onStart();
+    if (ding) { if (ctx) await wait(chime(direction, 0.8)); return onEnd(); }
     if (!ctx) { await wait(3500); return onEnd(); }
-    await wait(chime(direction, gain));
+    if (!rang) await wait(chime(direction, gain));
     if (!audio) { await wait(1500 + text.length * 45); return onEnd(); }
     const bytes = Uint8Array.from(atob(audio), (c) => c.charCodeAt(0));
     const src = ctx.createBufferSource();

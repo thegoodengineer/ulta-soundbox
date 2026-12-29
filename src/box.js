@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { judge, moodFor, parseMessage, quip, spendFacts, understand } from './brain.js';
 import { LANGS, PERSONAS, fixedLine, isLang, isPersona, voiceFor } from './lang.js';
-import { affordability, cleanName, habit, inr, looksLikeOtp, redact, refTail, totals, validAmount, volume } from './money.js';
+import { affordability, habit, inr, looksLikeOtp, redact, refTail, shopName, cleanName, totals, validAmount, volume } from './money.js';
 import { Sarvam } from './sarvam.js';
 
 const KEEP_DAYS = 45;
@@ -184,7 +184,7 @@ export class Box extends DurableObject {
     }
     const text = redact(raw);
     this.#step('Guard', text, 0);
-    const p = await this.#timed('Sarvam 105B', parseMessage(this.ai, text), (r) => (r ? `${r.direction} · ${inr(r.amount)} · ${r.merchant || 'unknown'} · ${r.category}` : 'not a payment'));
+    const p = await this.#timed('Sarvam 105B + Prism', parseMessage(this.ai, text), (r) => (r ? `${r.direction} · ${inr(r.amount)} · ${r.merchant || 'unknown'} · ${r.category}` : 'no money moved'));
     if (!p) return { ignored: 'not a payment' };
     const ref = refTail(raw);
     if (source === 'auto' && this.#isRepeat(p, ref)) return { ignored: 'repeat' };
@@ -212,9 +212,9 @@ export class Box extends DurableObject {
     const needs = ['log_spend', 'log_income', 'check_before_buying', 'resisted', 'set_goal', 'set_daily_limit'];
     if (needs.includes(u.tool) && !amount) throw fail(422, 'How much? Say it again with the amount.');
     switch (u.tool) {
-      case 'log_spend': return this.#record({ direction: 'out', amount, merchant: cleanName(a.merchant), category: a.category || 'other', source: 'voice' });
-      case 'log_income': return this.#record({ direction: 'in', amount, merchant: cleanName(a.from), category: 'other', source: 'voice' });
-      case 'resisted': return this.#record({ direction: 'kept', amount, merchant: cleanName(a.item), category: 'other', source: 'voice' });
+      case 'log_spend': return this.#record({ direction: 'out', amount, merchant: shopName(a.merchant), category: a.category || 'other', source: 'voice' });
+      case 'log_income': return this.#record({ direction: 'in', amount, merchant: shopName(a.from), category: 'other', source: 'voice' });
+      case 'resisted': return this.#record({ direction: 'kept', amount, merchant: shopName(a.item), category: 'other', source: 'voice' });
       case 'check_before_buying': return this.#check(cleanName(a.item), amount);
       case 'set_goal': return this.#settings({ goal: a.goal, goalAmount: amount });
       case 'set_daily_limit': return this.#settings({ limit: amount });
@@ -234,6 +234,8 @@ export class Box extends DurableObject {
     ).one().id;
     await this.ctx.storage.setAlarm(Date.now() + KEEP_DAYS * 864e5);
     this.#broadcastState();
+    // Ring and show the amount now, like a shop's box. The words follow when they are ready.
+    this.#send(() => ({ t: 'ding', direction: e.direction, amount: e.amount, merchant: e.merchant }));
 
     const all = this.#entries();
     const t = totals(all, e.ts);
@@ -244,10 +246,10 @@ export class Box extends DurableObject {
       ? await this.#timed('Prism', judge(this.ai, facts), (r) => `${Math.round(r.need * 100)}% need · regret ${r.regretLabel || r.regret}`)
       : { need: null, regret: 0, regretLabel: '' };
     const vol = volume(j.need, over, e.direction);
-    const line = await this.#timed('Sarvam 105B', quip(this.ai, { facts, cfg: this.cfg, mood: moodFor(e, j, vol, over), allowed: [e.amount, h.count] }), (r) => r || 'kept to the facts');
+    const line = await this.#timed('Sarvam 105B', quip(this.ai, { facts: spendFacts(e, this.cfg, t, h, vol.level === 0), cfg: this.cfg, mood: moodFor(e, j, vol, over), allowed: [e.amount] }), (r) => r || 'kept to the facts');
     this.sql.exec('UPDATE entries SET line=?, need=?, regret=?, level=? WHERE id=?', line, j.need, j.regretLabel, vol.level, id);
     this.#broadcastState();
-    await this.#shout({ direction: e.direction, amount: e.amount, merchant: e.merchant, text: line, over, ...vol });
+    await this.#shout({ direction: e.direction, amount: e.amount, merchant: e.merchant, text: line, rang: true, ...vol });
     return { id };
   }
 
@@ -291,7 +293,7 @@ export class Box extends DurableObject {
     const amount = validAmount(p.result?.total);
     if (!amount) throw fail(422, 'I could not read a total on that bill.');
     this.#step('Document AI', `${p.result.merchant || 'bill'} · ${inr(amount)}`, 0);
-    return this.#record({ direction: 'out', amount, merchant: cleanName(p.result.merchant), category: 'other', note: cleanName(p.result.items), source: 'bill' });
+    return this.#record({ direction: 'out', amount, merchant: shopName(p.result.merchant), category: 'other', note: cleanName(p.result.items), source: 'bill' });
   }
 
   async #summary() {
@@ -329,7 +331,7 @@ export class Box extends DurableObject {
     const made = await Promise.all([lang, ...others].map(async (l) => {
       let line = s.text || '';
       if (line && l !== lang) {
-        line = await this.#timed('Mayura', this.ai.translate(line, lang, l), (r) => `${LANGS[l].name}: ${r}`).catch(() => '');
+        line = await this.#timed('Sarvam Translate', this.ai.translate(line, lang, l), (r) => `${LANGS[l].name}: ${r}`).catch(() => '');
       }
       const fixed = s.hello ? LANGS[l].hello : ['out', 'in', 'kept'].includes(s.direction) ? fixedLine(l, s.direction, s.amount, s.merchant) : '';
       const text = `${fixed} ${line}`.trim();

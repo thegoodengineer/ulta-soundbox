@@ -14,7 +14,7 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     const meter = env.METER.get(env.METER.idFromName('meter'));
-    const box = (id) => env.BOX.get(env.BOX.idFromName(id));
+    const box = (id) => env.BOX.get(env.BOX.idFromName(id), { locationHint: 'apac' });
 
     if (url.pathname === '/api/box' && req.method === 'POST') {
       if (!(await meter.take(await visitor(req), BOXES_PER_VISITOR))) return err(429, 'Too many new boxes from here today.');

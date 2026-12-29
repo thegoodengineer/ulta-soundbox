@@ -33,6 +33,20 @@ test('messages parse without a model', () => {
   assert.equal(m.quickParse('Your parcel is out for delivery'), null);
 });
 
+test('without Prism, wording still tells a real payment from a reminder or advert', () => {
+  for (const t of ['Payment of Rs 500 to RAJU failed.', 'Your bill of Rs 1,240 is due on 05-01-27', 'Get Rs 200 cashback on your next order', 'RAJU requested Rs 300', 'Rs 499 will be debited on 1 Jan']) assert.ok(m.notCompleted(t), t);
+  for (const t of [SWIGGY, 'INR 52,000.00 credited to A/c XX4821', 'Rs 20 paid to RAJU']) assert.ok(!m.notCompleted(t), t);
+});
+
+test('shop names are readable aloud', () => {
+  assert.equal(m.shopName('APOLLO PHARMACY'), 'Apollo Pharmacy');
+  assert.equal(m.shopName('ACME TECH PVT LTD'), 'Acme Tech');
+  assert.equal(m.shopName('IRCTC'), 'IRCTC');
+  assert.equal(m.shopName('KFC'), 'KFC');
+  assert.equal(m.shopName('chai'), 'Chai');
+  assert.equal(m.shopName('चाय'), 'चाय');
+});
+
 test('days follow Indian time', () => {
   assert.equal(m.dayKey(Date.UTC(2026, 11, 29, 18, 29)), '2026-12-29');
   assert.equal(m.dayKey(Date.UTC(2026, 11, 29, 18, 30)), '2026-12-30');

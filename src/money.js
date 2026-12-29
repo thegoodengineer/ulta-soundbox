@@ -60,12 +60,24 @@ export function quickParse(text) {
   // "debited from you ... X credited": the first verb is about the user's own account.
   const direction = debit >= 0 && (credit < 0 || debit < credit) ? 'out' : 'in';
   const who = t.match(/\b(?:to|at|towards|from|by)\s+(?:vpa\s+)?([a-z][\w&.' -]{1,30}?)(?=@|\s+(?:on|via|ref|upi|using|dated|for|not|avl)\b|[.;,(]|$)/i);
-  const merchant = who && !/^(?:a\/c|ac|acct|account|your|card|vpa|upi)\b/i.test(who[1]) ? cleanName(who[1]).replace(/^./u, (c) => c.toUpperCase()) : '';
+  const merchant = who && !/^(?:a\/c|ac|acct|account|your|card|vpa|upi)\b/i.test(who[1]) ? shopName(who[1]) : '';
   return { direction, amount: toNum(m[1]), merchant, category: 'other' };
 }
 
+/** Fallback for when Prism cannot be reached: wording that means no money has moved. */
+export const notCompleted = (t) => /\b(?:failed|declined|unsuccessful|not (?:been )?(?:debited|processed)|(?:is|are|amount) due|due (?:on|date|by)|will be (?:auto-?)?debited|request(?:ed|s|ing)?|offer|cashback|pay now|reminder)\b/i.test(t);
+
 export function cleanName(s) {
   return String(s || '').replace(/[\p{C}<>{}[\]`]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+}
+
+/** "APOLLO PHARMACY PVT LTD" -> "Apollo Pharmacy", so that it is said as words. Initials such as IRCTC stay. */
+export function shopName(s) {
+  return cleanName(s)
+    .replace(/\b(?:pvt|private|ltd|limited|llp)\b\.?/gi, '')
+    .replace(/\b[A-Z][A-Z]{3,}\b/g, (w) => (/[AEIOU]/.test(w.slice(1)) ? w[0] + w.slice(1).toLowerCase() : w))
+    .replace(/\s+/g, ' ').trim()
+    .replace(/^\p{Ll}/u, (c) => c.toUpperCase());
 }
 
 export function validAmount(n) {
@@ -108,7 +120,7 @@ export function affordability(price, cfg, t) {
 /** Prism says how needed it was. This decides how loud the box gets. A real need is never shouted, even over the limit. */
 export function volume(needP, overLimit, direction = 'out') {
   if (direction !== 'out') return { level: 1, gain: 0.8 };
-  let level = needP >= 0.7 ? 0 : needP >= 0.4 ? 1 : 2;
+  let level = needP >= 0.65 ? 0 : needP >= 0.4 ? 1 : 2;
   if (overLimit && level > 0) level += 1;
   return { level, gain: [0.35, 0.7, 1.15, 1.7][level] };
 }

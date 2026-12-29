@@ -61,13 +61,27 @@ function font(lang) {
   document.head.append(l);
 }
 
+const LABEL = { out: 'gone', in: 'came in', kept: 'kept!', ask: 'wait…' };
+const show = (m) => display(m.amount, m.merchant && m.direction !== 'ask' ? `${LABEL[m.direction]} · ${m.merchant}` : LABEL[m.direction]);
+let waiting = 0;
+
+/** The amount and the chime, straight away. The display holds until the words arrive. */
+function ding(m) {
+  announce({ ding: true, direction: m.direction }, {
+    onStart() { speaking = true; show(m); $('caption').textContent = ''; },
+    onLevel() {},
+    onEnd() { clearTimeout(waiting); waiting = setTimeout(() => { speaking = false; idle(); }, 15000); },
+  });
+}
+
 function shout(m) {
   announce(m, {
     onStart() {
+      clearTimeout(waiting);
       speaking = true;
       $('box').dataset.level = m.level ?? 1;
       $('box').classList.add('speaking');
-      if (m.amount) display(m.amount, { out: `gone · ${m.merchant || ''}`, in: `came in · ${m.merchant || ''}`, kept: 'kept!', ask: 'wait…' }[m.direction].replace(/ · $/, ''));
+      if (m.amount) show(m);
       $('caption').textContent = m.text;
     },
     onLevel: (v) => $('box').style.setProperty('--amp', Math.min(1, v * 1.4).toFixed(2)),
@@ -92,6 +106,7 @@ function connect() {
     const m = JSON.parse(e.data);
     if (m.t === 'state') { state = m; render(); }
     if (m.t === 'step') step(m);
+    if (m.t === 'ding') ding(m);
     if (m.t === 'shout') shout(m);
   };
   ws.onclose = (e) => {

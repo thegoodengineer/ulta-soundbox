@@ -84,10 +84,10 @@ export class Sarvam {
     return { text: r.transcript || '', lang: r.language_code };
   }
 
-  /** Mayura, colloquial. */
+  /** Sarvam Translate: it keeps the meaning of a joke better than a colloquial rewrite does. */
   async translate(text, from, to) {
     const r = await this.#call('/translate', {
-      json: { input: text, source_language_code: from, target_language_code: to, model: 'mayura:v1', mode: 'modern-colloquial' },
+      json: { input: text, source_language_code: from, target_language_code: to, model: 'sarvam-translate:v1', mode: 'formal' },
     });
     return r.translated_text;
   }

@@ -44,7 +44,7 @@ const VOICES = {
   'ml-IN': ['anagha_ml_companion', 'midhun_ml_companion', 'sreejith_ml_customer', 'midhun_ml_companion'],
   'mr-IN': ['ishita_mr_conversational', 'nilesh_mr_conversation', 'soham_mr_narration', 'mukul_mr_stories'],
   'gu-IN': ['pooja_gu_conversational', 'bhavik_gu_conversation', 'bhavik_gu_conversation', 'bhavik_gu_conversation'],
-  'pa-IN': ['harpreet_pa_narration', 'anand_pa_conversation', 'jaspal_pa_banking', 'jaspal_pa_banking'],
+  'pa-IN': ['suman_hi_companion', 'anand_pa_conversation', 'jaspal_pa_banking', 'jaspal_pa_banking'],
   'od-IN': ['snigdha_or_customer', 'niranjan_or_companion', 'prasanta_or_documentary', 'soumya_or_stories'],
 };
 
