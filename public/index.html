@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ulta Soundbox: hear your money leave</title>
+<meta name="description" content="Every shop has a soundbox for money coming in. This one calls out the money you spend, in your language.">
+<meta name="theme-color" content="#8e1518">
+<meta property="og:title" content="Ulta Soundbox">
+<meta property="og:description" content="Every shop has a soundbox for money coming in. This one is for money going out.">
+<meta property="og:image" content="/og.png">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=Anek+Devanagari:wdth,wght@75..125,400..800&display=swap">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="off">
+<header class="top">
+  <a class="logo" href="/" aria-label="Ulta Soundbox"><span aria-hidden="true">ulta</span> soundbox</a>
+  <label class="lang-pick"><span class="sr">Language</span><select id="lang"></select></label>
+</header>
+
+<main>
+  <section class="stage" aria-label="The soundbox">
+    <div class="box" id="box" data-level="1">
+      <div class="standee">
+        <div id="qr" class="qr" aria-hidden="true"></div>
+        <p id="standee-text">Scan to put this box on an old phone</p>
+      </div>
+      <div class="body">
+        <div class="display">
+          <div class="seg" id="seg" role="img" aria-label="0 rupees"></div>
+          <div class="display-label" id="display-label">off</div>
+        </div>
+        <div class="meter" id="meter" role="img" aria-label="Today's limit"></div>
+        <div class="grille" id="grille" aria-hidden="true"></div>
+        <button class="power" id="power"><span class="rupee" aria-hidden="true">₹</span><span class="sr">Switch on</span></button>
+      </div>
+    </div>
+    <p class="caption" id="caption" aria-live="polite"></p>
+    <div class="slip" id="slip" hidden>
+      <h2>What just happened</h2>
+      <ol id="steps"></ol>
+    </div>
+  </section>
+
+  <section class="intro" id="intro">
+    <h1>Every shop has a box that shouts when money comes in. This one shouts when yours goes out.</h1>
+    <p>Forward your bank messages to it, talk to it, or show it a bill. It calls out what you spent, in your language, and gets louder the less you needed it.</p>
+    <button class="big" id="switch-on">Switch it on</button>
+    <p class="fine">It makes sound. No sign-up, no bank login.</p>
+  </section>
+
+  <section class="khata" id="khata" hidden>
+    <div class="controls">
+      <button class="talk" id="talk" aria-pressed="false"><b id="talk-label">Hold and talk</b><span id="talk-hint">“Auto ke dedh sau diye”, or “Can I buy shoes for 3,000?”</span></button>
+      <div class="ways" role="tablist" aria-label="Other ways to tell it">
+        <button role="tab" aria-selected="true" aria-controls="way-sms" id="tab-sms">Bank message</button>
+        <button role="tab" aria-selected="false" aria-controls="way-photo" id="tab-photo">Photo</button>
+        <button role="tab" aria-selected="false" aria-controls="way-type" id="tab-type">Type</button>
+      </div>
+      <div class="way" id="way-sms" role="tabpanel" aria-labelledby="tab-sms">
+        <p>Tap a sample, or paste one of your own.</p>
+        <div class="samples" id="samples"></div>
+        <form id="sms-form"><textarea id="sms" rows="3" aria-label="Bank message" placeholder="Rs.349.00 debited from A/c…"></textarea><button>Send to box</button></form>
+        <p class="fine">Account numbers and balances are removed first. One-time passwords are blocked and go nowhere.</p>
+      </div>
+      <div class="way" id="way-photo" role="tabpanel" aria-labelledby="tab-photo" hidden>
+        <label class="shot"><input type="file" id="cart" accept="image/*"><b>Before you pay</b><span>A cart screenshot or price tag. The box tries to talk you out of it.</span></label>
+        <label class="shot"><input type="file" id="bill" accept="image/*,application/pdf"><b>After you paid</b><span>A bill in any Indian language. It reads the total and writes it down.</span></label>
+      </div>
+      <div class="way" id="way-type" role="tabpanel" aria-labelledby="tab-type" hidden>
+        <form id="text-form" class="row"><input id="text" aria-label="Tell the box" placeholder="chai 20 rupaye" autocomplete="off"><button>Tell it</button></form>
+      </div>
+      <p class="status" id="status" role="status"></p>
+      <div class="ask" id="ask" hidden></div>
+    </div>
+
+    <div class="page">
+      <div class="page-head"><h2>Khata</h2><p id="sums"></p></div>
+      <div class="goal" id="goal" hidden></div>
+      <ol class="ledger" id="ledger"></ol>
+      <button class="quiet" id="undo" hidden>Remove the last entry</button>
+    </div>
+
+    <div class="fit">
+      <details open><summary>Voice and limits</summary>
+        <fieldset class="personas" id="personas"><legend>Who should shout?</legend></fieldset>
+        <form id="limits" class="grid">
+          <label>Daily limit (₹)<input name="limit" type="number" min="1" max="1000000" inputmode="numeric" required></label>
+          <label>Saving for<input name="goal" maxlength="40" placeholder="Goa trip"></label>
+          <label>It costs (₹)<input name="goalAmount" type="number" min="0" max="10000000" inputmode="numeric"></label>
+          <button>Save</button>
+        </form>
+      </details>
+      <details><summary>Shout on every real payment</summary>
+        <p>On Android, a free automation app such as MacroDroid can pass each bank message to the box by itself.</p>
+        <ol class="how">
+          <li>In MacroDroid, add a macro. Trigger: <b>SMS Received</b>, from any contact, containing <b>debited</b>.</li>
+          <li>Action: <b>HTTP Request</b>, method <b>POST</b>, to this private address:
+            <span class="copy"><code id="hook"></code><button type="button" id="copy-hook">Copy</button></span></li>
+          <li>Set the body to <b>{sms_message}</b>, content type <b>text/plain</b>. Save, then pay for a chai.</li>
+        </ol>
+      </details>
+      <details><summary>Put the box somewhere real</summary>
+        <p>Open this link on an old phone and leave it on the kitchen counter. Each phone can speak its own language, and it only hears the announcements, never the khata.</p>
+        <div class="row"><select id="listen-lang" aria-label="Language of the other box"></select><button type="button" id="copy-listen">Copy link</button></div>
+        <p><a href="/shell.html">Print a cardboard shell for the phone</a></p>
+      </details>
+      <details><summary>Use a real family voice</summary>
+        <p>The person whose voice it is has to read this out loud. The recording is both the sample and their permission, and it is checked before a voice is made.</p>
+        <blockquote id="consent"></blockquote>
+        <div class="row"><select id="clone-lang" aria-label="Language they will read in"><option value="hi-IN">हिन्दी</option><option value="en-IN">English</option></select><button type="button" id="clone">Record it</button></div>
+        <button type="button" class="quiet" id="unclone" hidden>Delete this voice and go back</button>
+      </details>
+      <button class="quiet danger" id="wipe">Erase this box and everything in it</button>
+    </div>
+  </section>
+</main>
+<footer><p>Built on Sarvam AI. The box is a nag, not a bank: it never touches your money.</p></footer>
+<script src="/vendor/qrcode.js"></script>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

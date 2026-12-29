@@ -1,0 +1,16 @@
+{
+  "name": "ulta-soundbox",
+  "version": "1.0.0",
+  "description": "A soundbox for the money going out. Built on Sarvam AI.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
+  }
+}

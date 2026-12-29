@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cardboard shell · Ulta Soundbox</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&display=swap">
+<style>
+  body { margin: 0; background: #8e1518; color: #2c1512; font: 1.05rem/1.45 'Anek Latin', system-ui, sans-serif; }
+  .how { max-width: 210mm; margin: 0 auto; padding: 1.5rem; color: #f3dfb8; } .how a { color: #f4b223; }
+  h1 { font-stretch: 78%; font-size: 2.4rem; line-height: 1.05; margin: .5rem 0; }
+  .how form { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; margin: 1.2rem 0; } label { display: grid; gap: .2rem; }
+  input { font: inherit; width: 7rem; padding: .4rem .6rem; border: 0; border-radius: 6px; } button { font: inherit; font-weight: 700; padding: .5rem 1.2rem; border: 0; border-radius: 8px; background: #f4b223; cursor: pointer; }
+  .sheet { display: block; width: 210mm; height: 297mm; background: #fff; margin: 0 auto 8mm; }
+  .scroll { overflow-x: auto; }
+  svg text { font-family: 'Anek Latin', sans-serif; font-weight: 700; }
+  @page { size: A4; margin: 0; }
+  @media print { body { background: #fff; } .how { display: none; } .scroll { overflow: visible; } .sheet { margin: 0; break-after: page; print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+</style>
+</head>
+<body>
+<div class="how">
+  <a href="/">Back to the box</a>
+  <h1>Turn an old phone into the real thing</h1>
+  <p>Measure the phone, print both sheets at 100% (not “fit to page”), and check the 50 mm line with a ruler. Glue the sheets to thin card, like a cereal box. Cut the solid lines and fold the dashed ones.</p>
+  <ol>
+    <li>Fold sheet 1 into an open tray and glue its four corner tabs. The front faces out.</li>
+    <li>Put the phone behind the window with the box page open. Its speaker goes at the bottom, over the slot. The charging cable goes through the same slot.</li>
+    <li>Fold the two wedges into a U and press them in behind the phone, so it cannot slide.</li>
+    <li>Tuck in the back, and stand the QR card behind the top edge.</li>
+  </ol>
+  <form id="size">
+    <label>Phone width (mm)<input name="w" type="number" min="60" max="84" step="0.1" value="76" required></label>
+    <label>Height (mm)<input name="h" type="number" min="120" max="172" step="0.1" value="163" required></label>
+    <label>Thickness (mm)<input name="d" type="number" min="6" max="16" step="0.1" value="9" required></label>
+    <button>Print</button>
+  </form>
+</div>
+<div class="scroll"><svg class="sheet" id="a" viewBox="0 0 210 297"></svg><svg class="sheet" id="b" viewBox="0 0 210 297"></svg></div>
+<script src="/vendor/qrcode.js"></script>
+<script>
+const f = document.getElementById('size'), D = 38, TAB = 8;
+const cut = 'fill="none" stroke="#000" stroke-width=".35"', fold = 'stroke="#000" stroke-width=".3" stroke-dasharray="2 1.5"';
+const line = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${fold}/>`;
+const text = (x, y, s, size = 3.4, more = '') => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" ${more}>${s}</text>`;
+function draw() {
+  const [w, h, d] = ['w', 'h', 'd'].map((k) => Math.min(+f[k].max, Math.max(+f[k].min, +f[k].value || +f[k].defaultValue)));
+  const W = w + 8, H = h + 10, x = (210 - W) / 2, y = (297 - H) / 2;
+  const tab = (tx, ty, sx) => `<path d="M${tx} ${ty} l${sx * TAB} 3 v${D - 6} l${-sx * TAB} 3" fill="#fff" stroke="#000" stroke-width=".35"/>${line(tx, ty, tx, ty + D)}`;
+  a.innerHTML = `
+    <g fill="#f4b223"><rect x="${x - D}" y="${y}" width="${W + 2 * D}" height="${H}"/><rect x="${x}" y="${y - D}" width="${W}" height="${H + 2 * D}"/></g>
+    ${tab(x, y - D, -1)}${tab(x + W, y - D, 1)}${tab(x, y + H, -1)}${tab(x + W, y + H, 1)}
+    <path d="M${x} ${y - D} h${W} M${x} ${y + H + D} h${W} M${x - D} ${y} v${H} M${x + W + D} ${y} v${H} M${x - D} ${y} h${D} M${x + W} ${y} h${D} M${x - D} ${y + H} h${D} M${x + W} ${y + H} h${D}" ${cut}/>
+    ${line(x, y, x + W, y)}${line(x, y + H, x + W, y + H)}${line(x, y, x, y + H)}${line(x + W, y, x + W, y + H)}
+    <rect x="${x + 6}" y="${y + 8}" width="${W - 12}" height="${H - 16}" rx="5" fill="#fff" stroke="#000" stroke-width=".35"/>
+    ${text(105, y + H / 2, 'cut out the window')}
+    <rect x="${105 - 22}" y="${y + H + 2}" width="44" height="${d + 4}" rx="2" fill="#fff" stroke="#000" stroke-width=".35"/>${text(105, y + H + d / 2 + 5, 'cable and sound')}
+    <g fill="#8e1518">${text(x - D / 2, y + H / 2, '₹', 26, `transform="rotate(180 ${x - D / 2} ${y + H / 2 - 9})"`)}${text(x + W + D / 2, y + H / 2, '₹', 26, `transform="rotate(180 ${x + W + D / 2} ${y + H / 2 - 9})"`)}${text(105, y - D / 2 + 2, 'ulta soundbox', 8)}</g>
+    <path d="M8 6 h50 M8 4 v4 M58 4 v4" ${cut}/><text x="8" y="12" font-size="3.2">50 mm. Sheet 1: front and sides</text>`;
+  const bx = 8, by = 14, sx = bx + W + 16, G = Math.max(10, D - d - 1), ww = Math.min(W - 6, 210 - sx - 6);
+  const box = JSON.parse(localStorage.getItem('ulta') || 'null');
+  const q = qrcode(0, 'M'); q.addData(box ? `${location.origin}/?b=${box.id}&mode=box` : location.origin); q.make();
+  const n = q.getModuleCount(), m = 44 / n;
+  let dots = ''; for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) dots += `M${(sx + 9 + c * m).toFixed(3)} ${(by + 10 + r * m).toFixed(3)}h${m.toFixed(3)}v${m.toFixed(3)}h-${m.toFixed(3)}z`;
+  const wedge = (wy) => `<rect x="${sx}" y="${wy}" width="${ww}" height="${G + 24}" ${cut}/>${line(sx, wy + 12, sx + ww, wy + 12)}${line(sx, wy + 12 + G, sx + ww, wy + 12 + G)}${text(sx + ww / 2, wy + 13 + G / 2, 'wedge')}`;
+  b.innerHTML = `<text x="8" y="9" font-size="3.2">Sheet 2: back, QR card, two wedges</text>
+    <rect x="${bx}" y="${by}" width="${W - 1}" height="${H - 1}" fill="#f4b223" stroke="#000" stroke-width=".35"/>${text(bx + W / 2, by + H / 2, 'back', 8)}
+    <rect x="${sx}" y="${by}" width="62" height="100" rx="3" fill="#fdf6e3" stroke="#000" stroke-width=".35"/><path d="${dots}"/>
+    ${text(sx + 31, by + 63, 'For money going out', 5)}${text(sx + 31, by + 70, box ? 'Scan to hear this box on your phone' : 'Scan to get your own box', 3)}${line(sx, by + 78, sx + 62, by + 78)}${text(sx + 31, by + 90, 'this part goes inside the box')}
+    ${wedge(by + 106)}${wedge(by + 106 + G + 30)}`;
+}
+f.oninput = draw; f.onsubmit = (e) => { e.preventDefault(); draw(); print(); };
+const a = document.getElementById('a'), b = document.getElementById('b'); draw();
+</script>
+</body>
+</html>
