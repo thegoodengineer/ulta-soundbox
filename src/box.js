@@ -198,8 +198,10 @@ export class Box extends DurableObject {
   }
 
   async #voice(file) {
-    const known = [...new Set(this.#entries().map((e) => e.merchant).filter(Boolean))].slice(0, 30);
-    const h = await this.#timed('Saaras v4', this.ai.hear(file, ['UPI', 'Swiggy', 'Zomato', 'Blinkit', 'Zepto', ...known]), (r) => `${r.lang || ''} “${r.text}”`);
+    // Names to listen for. Saaras refuses a list with duplicates in it.
+    const names = ['UPI', 'Swiggy', 'Zomato', 'Blinkit', 'Zepto', ...this.#entries().map((e) => e.merchant).filter(Boolean)];
+    const known = [...new Map(names.map((n) => [n.toLowerCase(), n])).values()].slice(0, 35);
+    const h = await this.#timed('Saaras v4', this.ai.hear(file, known, this.cfg.lang), (r) => `${r.lang || ''} “${r.text}”`);
     if (!h.text.trim()) throw fail(422, 'I could not hear anything. Hold the button and speak.');
     return { heard: h.text, ...(await this.#act(h.text)) };
   }

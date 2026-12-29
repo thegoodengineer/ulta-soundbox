@@ -94,6 +94,8 @@ export function spendFacts(e, cfg, t, h, needed = false) {
   const lines = [
     e.direction === 'in'
       ? `${inr(e.amount)} came in from ${e.merchant || 'someone'}.`
+      : e.direction === 'kept'
+      ? `They wanted to buy ${e.merchant || 'something'} for ${inr(e.amount)} and decided NOT to. Nothing was spent. That money is still theirs.`
       : `${inr(e.amount)} was spent at ${e.merchant || 'an unknown place'} (${e.category.replace('_', ' ')}) ${partOfDay(e.ts)}.`,
   ];
   if (e.note) lines.push(`Details: ${e.note}.`);
@@ -133,7 +135,7 @@ Be specific to these facts, and never guess what was bought, eaten or felt beyon
 
 export function moodFor(e, j, vol, over) {
   if (e.direction === 'in') return 'Happy, but remind them to keep some of it.';
-  if (e.direction === 'kept') return 'Proud and celebrating: they resisted buying something.';
+  if (e.direction === 'kept') return 'Proud and celebrating: they resisted buying something. Praise them warmly; do not scold.';
   if (vol.level === 0) return 'Gentle, caring and approving. This was needed, so do not scold, tease or mention limits or saving. Wish them well.';
   if (over) return 'Alarmed: they have crossed their own limit.';
   return j.regret >= 2.5 ? 'Scolding, they will regret this.' : 'Teasing.';

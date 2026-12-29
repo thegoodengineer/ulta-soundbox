@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ulta Soundbox: the demo</title>
+<meta name="description" content="A two-minute demo of the soundbox for money going out.">
+<meta property="og:title" content="Ulta Soundbox: the demo">
+<meta property="og:image" content="/og.png">
+<meta property="og:video" content="/demo.mp4">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&display=swap">
+<link rel="stylesheet" href="/style.css">
+<style>
+  .film { max-width: 72rem; margin: 0 auto; padding: .5rem clamp(1rem, 4vw, 3rem) 3rem; display: grid; gap: 1.25rem; }
+  .film video { width: 100%; aspect-ratio: 16 / 9; background: var(--night); border-radius: 14px; display: block; }
+  .film a { color: var(--marigold-lit); }
+</style>
+</head>
+<body>
+<header class="top"><a class="logo" href="/" aria-label="Ulta Soundbox"><span aria-hidden="true">ulta</span> soundbox</a></header>
+<div class="film">
+  <video controls playsinline preload="metadata" poster="/demo.jpg" src="/demo.mp4"></video>
+  <p>Recorded on the live site. The bank messages are samples, and every voice is Sarvam Bulbul. <a href="/">Try the box</a>, or <a href="https://github.com/thegoodengineer/ulta-soundbox">read the code</a>.</p>
+</div>
+</body>
+</html>

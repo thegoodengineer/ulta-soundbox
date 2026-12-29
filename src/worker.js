@@ -1,6 +1,6 @@
 export { Box, Meter } from './box.js';
 
-const BOXES_PER_VISITOR = 12;
+const BOXES_PER_VISITOR = 200; // a whole office or college can share one address
 const ACTIONS_PER_DAY = 2500;
 const err = (status, error) => Response.json({ error }, { status });
 

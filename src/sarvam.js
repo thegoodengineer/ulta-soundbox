@@ -28,13 +28,13 @@ export class Sarvam {
     } catch (e) {
       throw new SarvamError(504, `${path}: ${e.name}`);
     }
-    if (res.ok) return res.json();
-    const body = (await res.text()).slice(0, 400);
+    const body = await res.text();
+    if (res.ok) return body ? JSON.parse(body) : {}; // deleting a voice answers with nothing
     if (retry && (res.status === 429 || res.status >= 500)) {
       await new Promise((r) => setTimeout(r, 700));
       return this.#call(path, { method, json, form, timeout, retry: false });
     }
-    throw new SarvamError(res.status, `${path}: ${res.status} ${body}`);
+    throw new SarvamError(res.status, `${path}: ${res.status} ${body.slice(0, 400)}`);
   }
 
   /** Sarvam 105B, or any open-weight model on Token Factory. */
@@ -72,13 +72,13 @@ export class Sarvam {
     return { audio: r.audios[0], mime: 'audio/mpeg' };
   }
 
-  /** Saaras v4. Detects the language on its own. */
-  async hear(file, keyterms) {
+  /** Saaras v4. Told the box's language, it still follows English and other languages mixed in. */
+  async hear(file, keyterms, lang = 'unknown') {
     const form = new FormData();
     form.append('file', file, 'speech.wav');
     form.append('model', 'saaras:v4');
     form.append('mode', 'codemix');
-    form.append('language_code', 'unknown');
+    form.append('language_code', lang);
     if (keyterms?.length) form.append('keyterms', JSON.stringify(keyterms));
     const r = await this.#call('/speech-to-text', { form });
     return { text: r.transcript || '', lang: r.language_code };
@@ -155,7 +155,12 @@ export class Sarvam {
     return { audio: r.audio_b64 || r.audio, mime: 'audio/wav' };
   }
 
-  cloneDelete(voiceId) {
-    return this.#call(`/voices/delete/${encodeURIComponent(voiceId)}`, { method: 'DELETE' });
+  /** A voice that is already gone counts as deleted. */
+  async cloneDelete(voiceId) {
+    try {
+      await this.#call(`/voices/delete/${encodeURIComponent(voiceId)}`, { method: 'DELETE' });
+    } catch (e) {
+      if (e.status !== 404) throw e;
+    }
   }
 }
