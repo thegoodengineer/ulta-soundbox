@@ -6,7 +6,7 @@
 
 Built for the Sarvam Year-End Hackathon, **Save More Money** track.
 
-**[Try it](https://ulta-soundbox.blackdrop-web.workers.dev)** · **[Watch the demo](https://ulta-soundbox.blackdrop-web.workers.dev/demo.html)**
+**[Try it](https://ulta-soundbox.blackdrop-web.workers.dev)** · **[Watch the demo](https://ulta-soundbox.blackdrop-web.workers.dev/demo)**
 
 ![The soundbox](public/og.png)
 

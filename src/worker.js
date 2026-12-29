@@ -10,12 +10,26 @@ async function visitor(req) {
   return 'v' + [...new Uint8Array(d).slice(0, 8)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/** Safari only plays a video that can be fetched in pieces, which static assets do not offer. */
+async function film(req, env) {
+  const res = await env.ASSETS.fetch(new URL('/demo.mp4', req.url));
+  const headers = { 'content-type': 'video/mp4', 'accept-ranges': 'bytes', 'cache-control': 'public, max-age=3600' };
+  const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get('range') || '');
+  if (!res.ok || !m || (!m[1] && !m[2])) return new Response(res.body, { status: res.status, headers: { ...headers, 'content-length': res.headers.get('content-length') || '' } });
+  const all = await res.arrayBuffer(), size = all.byteLength;
+  const from = m[1] ? Number(m[1]) : Math.max(0, size - Number(m[2]));
+  const to = m[1] && m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+  if (from > to) return new Response(null, { status: 416, headers: { 'content-range': `bytes */${size}` } });
+  return new Response(all.slice(from, to + 1), { status: 206, headers: { ...headers, 'content-range': `bytes ${from}-${to}/${size}` } });
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     const meter = env.METER.get(env.METER.idFromName('meter'));
     const box = (id) => env.BOX.get(env.BOX.idFromName(id), { locationHint: 'apac' });
 
+    if (url.pathname === '/demo.mp4') return film(req, env);
     if (url.pathname === '/api/box' && req.method === 'POST') {
       if (!(await meter.take(await visitor(req), BOXES_PER_VISITOR))) return err(429, 'Too many new boxes from here today.');
       const abc = 'abcdefghjkmnpqrstuvwxyz23456789';
